@@ -53,10 +53,6 @@ history import works end to end; Genshin Impact, with no import yet, shows only 
 
 ## In progress
 
-### Shared account selector (2026-11-28)
-
-`refactor/account-selector`: 0055's tenth task, a refactor with no change in behaviour. The History screen's `AccountChip` and `AccountSwitcher` move from `components/history/` to `components/shared/` with their tests, and a new `AccountSelector` there holds the choice between them: the switcher while more than one account is saved, the chip otherwise, passing on the account chosen. The History screen shows it in its header in their place. From review: the chip and the switcher's button share `AccountName`, the UID and server they each copied, so the chip's server name no longer wraps, as the switcher's never did; and the selector's tests check what it shows rather than which props its parts get. Red: the selector's 3 tests failed against an empty placeholder, which showed neither, as did `AccountName`'s; green: they pass, and the full check passes.
-
 ## Known limitations
 
 - The UI is tested end to end only on Linux (WebKitGTK); Windows CI checks the
@@ -251,3 +247,6 @@ research, under a "From" heading.
   the CSP probe's stall, backup's whole-file write moves into
   `replacing_file`, opening moves out of the About dialog into `opener`, and
   `export_uigf` saves a UIGF file where the user chooses.
+- [2026-11-28: shared account selector](history/2026-11-28-account-selector.md):
+  the History screen's account chip and switcher move to the shared components
+  behind `AccountSelector`, sharing `AccountName`.
