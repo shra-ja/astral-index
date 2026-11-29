@@ -336,6 +336,11 @@ const titles: Record<Kind, string> = {
   history_not_upgraded: 'Your History Couldn’t Be Upgraded',
   not_history_file: unreadable,
   unsupported_file: 'This File’s Format Isn’t Supported',
+  // The Export screen, too, says what failed itself.
+  nothing_to_export: 'Something Went Wrong',
+  export_invalid: 'Something Went Wrong',
+  export_failed: 'Something Went Wrong',
+  export_in_data_folder: 'Something Went Wrong',
   unavailable: 'Something Went Wrong',
 }
 

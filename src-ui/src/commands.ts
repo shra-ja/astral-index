@@ -41,6 +41,10 @@ const nativeKinds = [
   'history_not_upgraded',
   'not_history_file',
   'unsupported_file',
+  'nothing_to_export',
+  'export_invalid',
+  'export_failed',
+  'export_in_data_folder',
 ] as const
 /** Why a backup was refused for restoring. */
 const refusals = [
@@ -56,6 +60,19 @@ export type Refusal = (typeof refusals)[number]
  * v4.2, UIGF before v4.0, or SRGF. */
 export type Found =
   { format: 'uigf'; major: number; minor: number } | { format: 'legacy_uigf' } | { format: 'srgf' }
+/** What an export did with one saved account: wrote its rolls with a banner (pool)
+ * ID, leaving out those without, as UIGF requires one, or left it out for having no
+ * known time zone, which UIGF requires, or for sharing its UID with another account
+ * exported, which UIGF readers refuse. */
+export type Exported =
+  | { kind: 'rolls'; written: number; without_pool_id: number }
+  | { kind: 'no_timezone' | 'repeated_uid' }
+/** One saved account of an export, with what it did with it. */
+export interface ExportedAccount {
+  uid: string
+  server: string
+  outcome: Exported
+}
 /** The `gacha_type` codes of the six known categories. */
 const categories = ['1', '2', '11', '12', '21', '22']
 
@@ -69,8 +86,14 @@ export interface Location {
 /** The failures that carry what they are about: an API error the first nonzero code
  * HoYoverse returned; a refused restore why it was refused; a history that couldn't be
  * upgraded the name of the copy kept before it, or null when none could be; an
- * unsupported file what it was found to be. */
-type Detailed = 'api_error' | 'restore_refused' | 'history_not_upgraded' | 'unsupported_file'
+ * unsupported file what it was found to be; an export with nothing to export what it
+ * did with each account. */
+type Detailed =
+  | 'api_error'
+  | 'restore_refused'
+  | 'history_not_upgraded'
+  | 'unsupported_file'
+  | 'nothing_to_export'
 /** A failure that carries nothing but its kind. */
 export type PlainKind = Exclude<Kind, Detailed>
 /** A native failure; retrieval's may say which category and page were being requested. */
@@ -80,6 +103,7 @@ export type Failure = { location?: Location } & (
   | { kind: 'restore_refused'; refusal: Refusal }
   | { kind: 'history_not_upgraded'; copy: string | null }
   | { kind: 'unsupported_file'; found: Found }
+  | { kind: 'nothing_to_export'; accounts: readonly ExportedAccount[] }
 )
 
 /** Counts of new, already stored and conflicting rolls. */
@@ -129,13 +153,40 @@ export function watchHistoryUnavailable(watcher: (copy: string | null) => void):
 // What an unsupported file was found to be, if the native side named it in a known
 // shape; only the parts that shape names are kept.
 function foundOf(code: unknown): Found | undefined {
-  const { format, major, minor } = (
-    typeof code === 'object' && code !== null ? code : {}
-  ) as Record<string, unknown>
+  const { format, major, minor } = fieldsOf(code)
   if (format === 'legacy_uigf' || format === 'srgf') return { format }
   if (format === 'uigf' && Number.isSafeInteger(major) && Number.isSafeInteger(minor))
     return { format, major: major as number, minor: minor as number }
   return undefined
+}
+
+// The fields of `value`, or none when it isn't an object.
+const fieldsOf = (value: unknown) =>
+  (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+const isCount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0
+
+// What an export did with an account, if the native side sent it in a known shape;
+// only the parts that shape names are kept.
+function exportedOf(outcome: unknown): Exported | undefined {
+  const { kind, written, without_pool_id } = fieldsOf(outcome)
+  if (kind === 'no_timezone' || kind === 'repeated_uid') return { kind }
+  if (kind === 'rolls' && isCount(written) && isCount(without_pool_id))
+    return { kind, written: written as number, without_pool_id: without_pool_id as number }
+  return undefined
+}
+
+// The accounts an export left with nothing to export, if every one came in its known
+// shape.
+function exportedAccountsOf(code: unknown): ExportedAccount[] | undefined {
+  if (!Array.isArray(code)) return undefined
+  const accounts: ExportedAccount[] = []
+  for (const account of code) {
+    const { uid, server, outcome } = fieldsOf(account)
+    const exported = exportedOf(outcome)
+    if (typeof uid !== 'string' || typeof server !== 'string' || !exported) return undefined
+    accounts.push({ uid, server, outcome: exported })
+  }
+  return accounts
 }
 
 // A known kind with what it carries, if the native side sent that in its known shape: a
@@ -159,6 +210,10 @@ function withDetail(
       const found = foundOf(code)
       return found && { kind, found }
     }
+    case 'nothing_to_export': {
+      const accounts = exportedAccountsOf(code)
+      return accounts && { kind, accounts }
+    }
     default:
       return code === undefined ? { kind, ...at } : undefined
   }
@@ -167,9 +222,7 @@ function withDetail(
 // Accept only the native shape, anything else being unavailable. A location is kept
 // only when both its category and page are valid.
 function parse(error: unknown): Failure {
-  const { kind, code, gacha_type, page } = (
-    typeof error === 'object' && error !== null ? error : {}
-  ) as Record<string, unknown>
+  const { kind, code, gacha_type, page } = fieldsOf(error)
   const at =
     typeof gacha_type === 'string' &&
     categories.includes(gacha_type) &&
@@ -551,4 +604,36 @@ export async function confirmRestore(): Promise<
   } catch (error) {
     return { failure: fail(error) }
   }
+}
+
+/** What an export saved: the file's name, its folder not sent back, and what it did
+ * with each account. */
+export interface ExportSaved {
+  name: string
+  accounts: readonly ExportedAccount[]
+}
+
+/** Export the saved Star Rail history as a UIGF file, of every account or the one
+ * given, where the user chooses in the native dialog, which suggests a name from the
+ * local date. One with nothing to export is refused before the dialog opens. Never
+ * fetches. */
+export async function exportUigf(
+  account: { uid: string; server: string } | null,
+): Promise<{ saved: ExportSaved } | { cancelled: true } | { failure: Failure }> {
+  const named = account ? { uid: account.uid, server: account.server } : undefined
+  try {
+    const result = await invoke<({ kind: 'saved' } & ExportSaved) | { kind: 'cancelled' }>(
+      'export_uigf',
+      { account: named },
+    )
+    if (result.kind === 'cancelled') return { cancelled: true }
+    return { saved: { name: result.name, accounts: result.accounts } }
+  } catch (error) {
+    return { failure: fail(error) }
+  }
+}
+
+/** Open UIGF's standard in the default browser, which makes the request. */
+export function openUigfStandard(): Promise<Failure | undefined> {
+  return run(() => invoke('open_uigf_standard'))
 }
