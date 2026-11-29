@@ -14,6 +14,7 @@ import {
   serverName,
   serverToday,
   spokenAccount,
+  writtenAccount,
   storedPeriod,
   utcOffset,
 } from './format'
@@ -168,4 +169,10 @@ test('an account is held when a history has its UID on the same server', () => {
   expect(holdsAccount(history, { uid: '800000117', server: 'prod_official_asia' })).toBe(true)
   expect(holdsAccount(history, { uid: '800000117', server: 'prod_official_eur' })).toBe(false)
   expect(holdsAccount(history, { uid: '800009999', server: 'prod_official_asia' })).toBe(false)
+})
+
+test('an account is written by its UID and server name', () => {
+  expect(writtenAccount({ uid: '800000117', server: 'prod_official_asia' })).toBe(
+    'UID 800000117 (Asia)',
+  )
 })

@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import type { Failure, FileAccountProblem, Found, OtherGame, PlainKind, Refusal } from './commands'
+import type {
+  ExportedAccount,
+  Failure,
+  FileAccountProblem,
+  Found,
+  OtherGame,
+  PlainKind,
+  Refusal,
+} from './commands'
 import {
   accountProblem,
   automaticMessages,
@@ -7,6 +15,9 @@ import {
   cacheFileMessages,
   commitMessages,
   describe,
+  exportedSummary,
+  exportFailure,
+  exportLeftOut,
   historyFileFailure,
   importCopy,
   leftOut,
@@ -21,6 +32,7 @@ import {
   retrievalFailure,
   savedDetail,
   savedTitle,
+  standardOpeningFailure,
   titleOf,
 } from './messages'
 
@@ -528,4 +540,88 @@ test('the last import says where it came from, which account and how many rolls 
   ])
   expect(lastImportParts({ ...last, inserted: 1 }, 'UTC')[3]).toBe('1 new roll saved')
   expect(lastImportParts({ ...last, source: 'uigf' }, 'UTC')[1]).toBe('Imported from a file')
+})
+
+const exported = (uid: string, server: string, outcome: ExportedAccount['outcome']) => ({
+  uid,
+  server,
+  outcome,
+})
+
+test('a failed export says why, and where to go next', () => {
+  expect(exportFailure({ kind: 'export_in_data_folder' })).toBe(
+    'That folder holds your saved history. Choose another folder for the export.',
+  )
+  expect(exportFailure({ kind: 'export_failed' })).toBe(
+    'The file couldn’t be saved there. Choose another folder and try again.',
+  )
+  expect(exportFailure({ kind: 'export_invalid' })).toBe(
+    'The export didn’t pass UIGF’s checks, so nothing was saved. Please report this on the issues page.',
+  )
+  expect(exportFailure({ kind: 'storage' })).toBe('Your saved history couldn’t be read. Try again.')
+  expect(exportFailure({ kind: 'unavailable' })).toBe('Something went wrong. Please try again.')
+})
+
+test('an export names each account it left out, or the rolls it left out of one', () => {
+  expect(
+    exportLeftOut([
+      exported('800000117', 'prod_official_asia', {
+        kind: 'rolls',
+        written: 1992,
+        without_pool_id: 38,
+      }),
+      exported('800000118', 'prod_official_asia', {
+        kind: 'rolls',
+        written: 5,
+        without_pool_id: 1,
+      }),
+      exported('800000245', 'prod_official_eur', {
+        kind: 'rolls',
+        written: 1204,
+        without_pool_id: 0,
+      }),
+      exported('600000031', 'prod_official_usa', { kind: 'no_timezone' }),
+      exported('600000032', 'synthetic-server', { kind: 'repeated_uid' }),
+    ]),
+  ).toEqual([
+    '38 rolls of UID 800000117 (Asia), saved without a banner ID.',
+    '1 roll of UID 800000118 (Asia), saved without a banner ID.',
+    'UID 600000031 (America), as its time zone isn’t known, and UIGF requires one.',
+    'UID 600000032 (synthetic-server), as another account exported has the same UID, which UIGF readers refuse. Export it alone.',
+  ])
+  expect(exportLeftOut([])).toEqual([])
+})
+
+test('a saved export counts the accounts and rolls it wrote', () => {
+  expect(
+    exportedSummary([
+      exported('800000117', 'prod_official_asia', {
+        kind: 'rolls',
+        written: 1992,
+        without_pool_id: 38,
+      }),
+      exported('800000245', 'prod_official_eur', {
+        kind: 'rolls',
+        written: 1204,
+        without_pool_id: 0,
+      }),
+      exported('800000246', 'prod_official_eur', { kind: 'rolls', written: 0, without_pool_id: 3 }),
+      exported('600000031', 'prod_official_usa', { kind: 'no_timezone' }),
+    ]),
+  ).toBe('2 accounts and 3,196 rolls')
+  expect(
+    exportedSummary([
+      exported('800000117', 'prod_official_asia', {
+        kind: 'rolls',
+        written: 1,
+        without_pool_id: 0,
+      }),
+    ]),
+  ).toBe('1 account and 1 roll')
+})
+
+test('a failed opening of the standard gives its address', () => {
+  expect(standardOpeningFailure).toBe(
+    'The standard couldn’t be opened. Its address is uigf.org/en/standards/uigf.html.',
+  )
 })

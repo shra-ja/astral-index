@@ -1,7 +1,8 @@
 // What the import flow tells the user about failures, progress and saving, and
-// what the About dialog and Backup & Restore say when something couldn’t be done.
+// what the About dialog, Backup & Restore and Export say when something couldn’t be done.
 import type {
   Counts,
+  ExportedAccount,
   Failure,
   FileAccountProblem,
   FileContents,
@@ -14,7 +15,7 @@ import type {
   RollField,
 } from './commands'
 import type { Opening } from './composables/useOpenings'
-import { localDateTime, noun, plural, serverName, warps } from './format'
+import { localDateTime, noun, plural, warps, writtenAccount } from './format'
 
 /** Messages by failure kind, for one step of the flow. */
 export type Messages = Partial<Record<Kind, string>>
@@ -404,6 +405,50 @@ export const replaceFailure = (failure: Failure) =>
     import_under_way: importUnderWay,
   })
 
+/** Why an export wasn’t saved; one with nothing to export lists what it left out. */
+export const exportFailure = (failure: Failure) =>
+  describe(failure, {
+    export_in_data_folder:
+      'That folder holds your saved history. Choose another folder for the export.',
+    export_failed: 'The file couldn’t be saved there. Choose another folder and try again.',
+    export_invalid:
+      'The export didn’t pass UIGF’s checks, so nothing was saved. Please report this on the issues page.',
+    storage: 'Your saved history couldn’t be read. Try again.',
+  })
+
+/** What an export left out: each account, or the rolls of one, with why. */
+export const exportLeftOut = (accounts: readonly ExportedAccount[]) =>
+  accounts.flatMap((account) => {
+    const { outcome } = account
+    switch (outcome.kind) {
+      case 'no_timezone':
+        return [`${writtenAccount(account)}, as its time zone isn’t known, and UIGF requires one.`]
+      case 'repeated_uid':
+        return [
+          `${writtenAccount(account)}, as another account exported has the same UID, which UIGF readers refuse. Export it alone.`,
+        ]
+      case 'rolls':
+        return outcome.without_pool_id > 0
+          ? [
+              `${plural(outcome.without_pool_id, 'roll')} of ${writtenAccount(account)}, saved without a banner ID.`,
+            ]
+          : []
+    }
+  })
+
+/** What a saved export wrote, as "2 accounts and 3,196 rolls". */
+export function exportedSummary(accounts: readonly ExportedAccount[]) {
+  const written = accounts.flatMap(({ outcome }) =>
+    outcome.kind === 'rolls' && outcome.written > 0 ? [outcome.written] : [],
+  )
+  const rolls = written.reduce((sum, count) => sum + count, 0)
+  return `${plural(written.length, 'account')} and ${plural(rolls, 'roll')}`
+}
+
+/** A failed opening of UIGF's standard gives its address instead. */
+export const standardOpeningFailure =
+  'The standard couldn’t be opened. Its address is uigf.org/en/standards/uigf.html.'
+
 /** What a history holds, as far as the summary needs it. */
 type Holding = { accounts: readonly { rolls: number }[] }
 /** A history's rolls and accounts, as "2,430 rolls in 3 accounts". */
@@ -463,7 +508,7 @@ export const savedTitle = ({ summary }: Saved) =>
 
 /** Which account the rolls were added to; the counts have tiles of their own. */
 export const savedDetail = ({ uid, server }: Saved) =>
-  `Added to UID ${uid} (${serverName(server)}).`
+  `Added to ${writtenAccount({ uid, server })}.`
 
 /** How each source of an import is described. */
 const sources: Record<LastImport['source'], string> = {
@@ -475,7 +520,7 @@ const sources: Record<LastImport['source'], string> = {
 export const lastImportParts = (last: LastImport, timeZone?: string) => [
   localDateTime(last.imported_at, timeZone),
   sources[last.source],
-  `UID ${last.uid} (${serverName(last.server)})`,
+  writtenAccount(last),
   `${plural(last.inserted, 'new roll')} saved`,
 ]
 
