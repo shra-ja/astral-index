@@ -1,20 +1,18 @@
 <script setup lang="ts">
-// Presentational: what a History screen shows while no history is saved. The caller
-// supplies the action, such as a link to the Import screen.
-import { TextAlignStart } from '@lucide/vue'
-defineProps<{ term: string; game: string }>()
+// Presentational: what a screen shows while no history is saved, as a live status:
+// its icon, heading and text. The caller supplies the action, such as a link to the
+// Import screen.
+import type { Component } from 'vue'
+defineProps<{ icon: Component; title: string; text: string }>()
 </script>
 
 <template>
   <div class="empty" role="status" aria-live="polite" aria-atomic="true">
     <span class="empty-icon" aria-hidden="true">
-      <TextAlignStart :size="28" :stroke-width="1.75" />
+      <component :is="icon" :size="28" :stroke-width="1.75" />
     </span>
-    <h2>No {{ term }} History Yet</h2>
-    <p>
-      Import your {{ game }} history to see every {{ term.toLowerCase() }} here. Nothing is
-      downloaded until you choose to retrieve it.
-    </p>
+    <h2>{{ title }}</h2>
+    <p>{{ text }}</p>
     <slot />
   </div>
 </template>

@@ -26,6 +26,7 @@ The Vue webview app, as the `astral-index-ui` npm workspace. See
   (`AccountSelector`, the chosen account as a switcher while more than one is
   saved (`AccountSwitcher`) and as text otherwise (`AccountChip`), both showing
   its UID and server through `AccountName`;
+  `EmptyState`, what a screen shows while no history is saved;
   `ActionCard`, the card offering one action on Import and Backup & Restore,
   with `StatusLine` for what its action reported; `StatusCard`, the card
   in the middle of the screen holding its whole status, with `FailureSummary`

@@ -206,6 +206,9 @@ test('opens on Star Rail’s warp history, with the games and screens in a sideb
   expect(named(sidebar(), 'Backup & Restore').getAttribute('href')).toBe('#/backup')
   expect(sidebar().textContent).toContain('Stored on this device')
   expect(document.querySelector('[role="status"]')?.textContent).toContain('No Warp History Yet')
+  expect(document.querySelector('[role="status"] p')?.textContent?.trim()).toBe(
+    'Import your Honkai: Star Rail history to see every warp here. Nothing is downloaded until you choose to retrieve it.',
+  )
   expect(document.querySelector('.retrieval')).toBeNull()
   expect(document.body.textContent).not.toMatch(/pity|guarantee|win rate/i)
   expect(icons()).toEqual([
@@ -228,6 +231,7 @@ test('switching games keeps the screen, and each game names its own history', as
     ['Wish History', 'page'],
   ])
   expect(document.querySelector('[role="status"]')?.textContent).toContain('No Wish History Yet')
+  expect(document.querySelector('[role="status"] p')?.textContent).toContain('see every wish here')
   await openImport()
   expect(location.hash).toBe('#/genshin-impact/import')
   expect(heading()).toBe('Import')
