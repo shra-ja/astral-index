@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  hasAdapter,
   holdsAccount,
   categoryTabs,
   dateRangeLabel,
@@ -18,6 +19,11 @@ import {
   storedPeriod,
   utcOffset,
 } from './format'
+
+test('only Star Rail has an adapter, for now', () => {
+  expect(hasAdapter('honkai-star-rail')).toBe(true)
+  expect(hasAdapter('genshin-impact')).toBe(false)
+})
 
 test('Backup & Restore is the one screen that covers every game', () => {
   expect(isGameScreen('history')).toBe(true)

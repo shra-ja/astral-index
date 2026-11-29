@@ -16,7 +16,7 @@ import ReviewPanel from '../components/import/ReviewPanel.vue'
 import ScreenHeader from '../components/layout/ScreenHeader.vue'
 import { importFlowKey } from '../composables/importFlow'
 import { useLastImport } from '../composables/useLastImport'
-import { games, terms, type Game } from '../format'
+import { games, hasAdapter, terms, type Game } from '../format'
 
 const props = defineProps<{ game: Game }>()
 const {
@@ -46,7 +46,7 @@ const {
   chooseMode,
 } = inject(importFlowKey)!
 
-const available = computed(() => props.game === 'honkai-star-rail')
+const available = computed(() => hasAdapter(props.game))
 const step = computed(() => {
   if (!available.value) return 'start'
   if (phase.value === 'acquiring') return 'progress'

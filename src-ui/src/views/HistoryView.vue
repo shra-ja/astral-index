@@ -26,6 +26,7 @@ import { useHistory } from '../composables/useHistory'
 import {
   categoryTabs,
   games,
+  hasAdapter,
   serverToday,
   storedPeriod,
   terms,
@@ -63,7 +64,7 @@ const {
 // Kept across categories and accounts while the screen is open.
 const layout = ref<Layout>('list')
 
-const available = computed(() => props.game === 'honkai-star-rail')
+const available = computed(() => hasAdapter(props.game))
 // The router keeps this screen when only the game changes, so each switch to Star
 // Rail reads its history afresh.
 watch(

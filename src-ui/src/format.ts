@@ -23,6 +23,9 @@ export const games = {
   'honkai-star-rail': 'Honkai: Star Rail',
 } as const
 export type Game = keyof typeof games
+/** Whether the app has the game's adapter, so its history can be imported, shown and
+ * exported: Star Rail alone, for now. */
+export const hasAdapter = (game: Game) => game === 'honkai-star-rail'
 
 /** The screens each game has. */
 export type GameScreen = 'history' | 'import'
