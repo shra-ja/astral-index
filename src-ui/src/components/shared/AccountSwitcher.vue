@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Presentational: the account switcher, a menu button listing every saved account
 // with its rolls, and All accounts first when a screen offers it (`all`), chosen
-// while `current` is null. It emits the chosen account, or `all`, and never switches
+// while `current` is null, which it only is with `all`. `disabled` holds the choice. It emits the chosen account, or `all`, and never switches
 // by itself. `label` names it before the choice, as the History screen's "Switch
 // account. Current" unless the screen gives its own, and names its menu. Arrow
 // keys, Home and End move through the menu; Escape, Tab or a press outside close it.
@@ -12,10 +12,11 @@ import { plural, serverName, spokenAccount } from '../../format'
 import AccountName from './AccountName.vue'
 
 const props = defineProps<{
-  accounts: SavedAccount[]
+  accounts: readonly SavedAccount[]
   current: { uid: string; server: string } | null
   all?: boolean
   label?: string
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ switch: [account: SavedAccount]; all: [] }>()
 
@@ -109,6 +110,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
       type="button"
       class="toggle"
       aria-haspopup="menu"
+      :disabled
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
       :aria-label="`${label ?? 'Switch account. Current'}: ${chosen}`"
