@@ -28,6 +28,7 @@ test('only Star Rail has an adapter, for now', () => {
 test('Backup & Restore is the one screen that covers every game', () => {
   expect(isGameScreen('history')).toBe(true)
   expect(isGameScreen('import')).toBe(true)
+  expect(isGameScreen('export')).toBe(true)
   expect(isGameScreen('backup')).toBe(false)
 })
 

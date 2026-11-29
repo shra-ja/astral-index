@@ -2,15 +2,16 @@ import { watch } from 'vue'
 import { createRouter, createWebHashHistory, type RouteLocationNormalized } from 'vue-router'
 import HistoryView from '../views/HistoryView.vue'
 import BackupView from '../views/BackupView.vue'
+import ExportView from '../views/ExportView.vue'
 import ImportView from '../views/ImportView.vue'
 import UnavailableView from '../views/UnavailableView.vue'
 import type { HistoryAvailability } from '../composables/useHistoryAvailability'
 import { games } from '../features'
 import { isGameScreen, type Game, type Screen } from '../format'
 
-// Each game this build shows has its own History and Import screens; a hidden game's
-// address is unknown (decision 0026). Backup & Restore covers every game, so its
-// address names none (decision 0033).
+// Each game this build shows has its own History, Import and Export screens; a hidden
+// game's address is unknown (decision 0026). Backup & Restore covers every game, so
+// its address names none (decision 0033).
 const game = `:game(${games.join('|')})`
 
 // Hash history needs no server fallback under Tauri's custom protocol, and no one
@@ -23,6 +24,7 @@ const router = createRouter({
     { path: '/', redirect: `/${openingGame}/history` },
     { path: `/${game}/history`, name: 'history', component: HistoryView, props: true },
     { path: `/${game}/import`, name: 'import', component: ImportView, props: true },
+    { path: `/${game}/export`, name: 'export', component: ExportView, props: true },
     { path: '/backup', name: 'backup', component: BackupView },
     { path: '/unavailable', name: 'unavailable', component: UnavailableView },
     { path: '/:unknown(.*)*', redirect: '/' },

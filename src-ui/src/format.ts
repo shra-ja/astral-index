@@ -28,7 +28,7 @@ export type Game = keyof typeof games
 export const hasAdapter = (game: Game) => game === 'honkai-star-rail'
 
 /** The screens each game has. */
-export type GameScreen = 'history' | 'import'
+export type GameScreen = 'history' | 'import' | 'export'
 /** The screens covering every game, outside the selected game's (decision 0033); the
  * History Unavailable screen shows while the history can't be used (feature 0037). */
 const appScreens = ['backup', 'unavailable'] as const

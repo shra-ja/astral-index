@@ -7,7 +7,7 @@
 // carries its name as a label and in a tooltip. While the history can't be used, the
 // game and screen links are greyed out, with no address, and only Backup & Restore
 // and About stay open.
-import { DatabaseBackup, Download, Info, Lock, TextAlignStart } from '@lucide/vue'
+import { DatabaseBackup, Download, Info, Lock, TextAlignStart, Upload } from '@lucide/vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import AppTooltip from '../shared/AppTooltip.vue'
 import AstralEmblem from '../shared/AstralEmblem.vue'
@@ -109,6 +109,24 @@ function linkAttrs(to: RouteLocationRaw, current: 'true' | 'page' | undefined) {
             >
               <Download :size="18" />
               <span class="text">Import</span>
+            </component>
+          </AppTooltip>
+        </li>
+        <li>
+          <AppTooltip text="Export" placement="right">
+            <component
+              :is="linkTag"
+              class="link screen"
+              v-bind="
+                linkAttrs(
+                  { name: 'export', params: { game } },
+                  screen === 'export' ? 'page' : undefined,
+                )
+              "
+              aria-label="Export"
+            >
+              <Upload :size="18" />
+              <span class="text">Export</span>
             </component>
           </AppTooltip>
         </li>
