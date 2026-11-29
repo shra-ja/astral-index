@@ -10,8 +10,8 @@ rearranged without rewriting the flows behind them.
 ## Layers
 
 - **Shell and routes:** `App.vue` places the sidebar beside the current screen.
-  Hash routes give each game a History and an Import screen
-  (`/:game/history`, `/:game/import`) for each game the build
+  Hash routes give each game a History, an Import and an Export screen
+  (`/:game/history`, `/:game/import`, `/:game/export`) for each game the build
   shows, which
   `features.ts` lists from the build-time feature toggles
   ([decision 0026](decisions/0026-feature-toggles.md)); release builds hide
@@ -35,7 +35,9 @@ rearranged without rewriting the flows behind them.
   and returns focus to the sidebar's About button when it closes.
 - **Flows (composables):** `useImport` owns retrieval and history-file import, review and saving;
   `useHistory` reads saved history a page at a time; `useLastImport` reads the
-  last import; `useBackup` saves a backup; `useRestore` chooses a backup to
+  last import; `useExport` reads the saved accounts, exports a UIGF file of All
+  accounts or the one chosen, says what it saved and left out, and opens UIGF's
+  standard on request; `useBackup` saves a backup; `useRestore` chooses a backup to
   restore, holds it while its confirmation is shown and restores it, forgetting
   each game's chosen account, and tells its screen when it replaced the
   history; `useRestoreLeaving` asks before leaving a held restore, on both
@@ -46,8 +48,8 @@ rearranged without rewriting the flows behind them.
   typed client in `commands.ts`. They expose read-only state and actions.
 - **Views:** wire flows to components and manage focus between steps.
 - **Components:** presentational only: props in, events out, no native calls.
-  Grouped by where they are used (`layout/`, `history/`, `import/`, `backup/`,
-  `unavailable/`, `about/`, `shared/`).
+  Grouped by where they are used (`layout/`, `history/`, `import/`, `export/`,
+  `backup/`, `unavailable/`, `about/`, `shared/`).
 - **Text:** `messages.ts` turns failures, progress and save results into what the
   user reads; `format.ts` holds names, dates, times and other display text.
 

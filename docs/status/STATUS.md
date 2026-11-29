@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-27
+Updated: 2026-11-29
 
 ## Current state
 
@@ -53,6 +53,10 @@ history import works end to end; Genshin Impact, with no import yet, shows only 
 
 ## In progress
 
+### Export screen (2026-11-29)
+
+`feat/export-screen`: 0055's eleventh task, after its mockup was approved on the canvas. The sidebar's View group links to the Export screen at `/:game/export`, after Import. Its UIGF File card offers All accounts, with their count, or one account through the shared selector, which gains an All accounts option and a screen's own label; one saved account shows alone. `useExport` reads the accounts, exports through `export_uigf` and says what was saved (`Saved <name>, with 2 accounts and 3,196 rolls.`), what was left out (each account without a time zone or with a repeated UID, and an account's rolls without a banner ID), or why it failed; a new choice clears the last outcome. Below the card, the screen says exports follow UIGF v4.2, with a button opening the standard through `open_uigf_standard`. With nothing saved it offers Import; Genshin Impact's export is coming soon and reads nothing. Two refactors on the way: History's empty state moves to the shared components, taking its icon and text, and `hasAdapter` replaces the views' own comparisons with Star Rail. Assumptions, not on the mockup: accounts that can't be read leave no selector and say so, while All accounts can still be exported; a repeated UID reads "…, as another account exported has the same UID, which UIGF readers refuse. Export it alone." From review: the choice holds while an export runs, so its outcome describes what was exported, and the selector is disabled meanwhile; reading the accounts again clears what the last read said; and messages name accounts through one `writtenAccount`. Red: each layer's tests failed first (the selector's 6, the client's 4, the messages' 4, `useExport`'s 8 against a stub, the components' 8 against placeholders, the sidebar's 5 and every app test without the route); green: they pass, and the end-to-end test exports through the mock and reads the file back as UIGF v4.2 with the account's 2,060 rolls, refuses the data folder and a missing folder, and opens the standard.
+
 ## Known limitations
 
 - The UI is tested end to end only on Linux (WebKitGTK); Windows CI checks the
@@ -70,7 +74,7 @@ history import works end to end; Genshin Impact, with no import yet, shows only 
 
 ## Next
 
-Next: [0055](../product/features/0055-uigf-export.md), UIGF export, continuing with the screen, after its mockup is approved on the canvas: the route and sidebar link, the selector's All accounts option, `useExport`, and the webview's types and messages.
+Next: [0055](../product/features/0055-uigf-export.md), UIGF export, finishing with the Windows check: export with the release executable, import the file into another UIGF tool, and import it back into a fresh profile.
 
 ## Keeping this file current
 
