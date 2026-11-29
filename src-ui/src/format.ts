@@ -216,6 +216,9 @@ const servers: Record<string, string> = {
 }
 /** "Asia" for `prod_official_asia`; a server we don't know shows as given. */
 export const serverName = (server: string) => servers[server] ?? server
+/** An account as assistive tech reads it: "UID 100000001, Asia server". */
+export const spokenAccount = ({ uid, server }: { uid: string; server: string }) =>
+  `UID ${uid}, ${serverName(server)} server`
 
 /** The `gacha_type` codes in the order retrieval requests them. */
 export const retrievalOrder = ['1', '2', '11', '12', '21', '22']

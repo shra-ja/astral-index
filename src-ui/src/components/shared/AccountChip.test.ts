@@ -20,3 +20,12 @@ test('names the account by UID and server, as text rather than a control', () =>
   ])
   expect(wrapper.find('button').exists()).toBe(false)
 })
+
+test('a screen may name it by its own label', () => {
+  const wrapper = mount(AccountChip, {
+    props: { uid: '100000001', server: 'prod_official_asia', label: 'Account to export' },
+  })
+  expect(wrapper.get('.account').attributes('aria-label')).toBe(
+    'Account to export: UID 100000001, Asia server',
+  )
+})

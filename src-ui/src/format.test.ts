@@ -13,6 +13,7 @@ import {
   serverDateTime,
   serverName,
   serverToday,
+  spokenAccount,
   storedPeriod,
   utcOffset,
 } from './format'
@@ -73,6 +74,15 @@ test('servers read as the game names them, and unknown ones as given', () => {
     'China (Bilibili)',
     'prod_official_new',
   ])
+})
+
+test('an account is spoken by its UID and server name', () => {
+  expect(spokenAccount({ uid: '100000001', server: 'prod_official_asia' })).toBe(
+    'UID 100000001, Asia server',
+  )
+  expect(spokenAccount({ uid: '100000001', server: 'synthetic-server' })).toBe(
+    'UID 100000001, synthetic-server server',
+  )
 })
 
 test('device times read in local time, here given as UTC', () => {
