@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Presentational: the account switcher, a menu button listing every saved account
 // with its rolls, and All accounts first when a screen offers it (`all`), chosen
-// while `current` is null, which it only is with `all`. `disabled` holds the choice. It emits the chosen account, or `all`, and never switches
-// by itself. `label` names it before the choice, as the History screen's "Switch
-// account. Current" unless the screen gives its own, and names its menu. Arrow
-// keys, Home and End move through the menu; Escape, Tab or a press outside close it.
+// while `current` is null, which it only is with `all`. `label` names it before the
+// choice and names its menu; `disabled` holds the choice. It emits the chosen
+// account, or `all`, and never switches by itself. Arrow keys, Home and End move
+// through the menu; Escape, Tab or a press outside close it.
 import { Check, ChevronDown } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import type { SavedAccount } from '../../commands'
@@ -15,7 +15,7 @@ const props = defineProps<{
   accounts: readonly SavedAccount[]
   current: { uid: string; server: string } | null
   all?: boolean
-  label?: string
+  label: string
   disabled?: boolean
 }>()
 const emit = defineEmits<{ switch: [account: SavedAccount]; all: [] }>()
@@ -113,7 +113,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
       :disabled
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
-      :aria-label="`${label ?? 'Switch account. Current'}: ${chosen}`"
+      :aria-label="`${label}: ${chosen}`"
       @click="open ? close(false) : show()"
       @keydown="onButtonKey"
     >
@@ -130,7 +130,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
       ref="menu"
       class="menu"
       role="menu"
-      :aria-label="label ?? 'Saved accounts'"
+      :aria-label="label"
       @keydown="onMenuKey"
     >
       <template v-if="all">

@@ -1041,7 +1041,7 @@ test('1.0.0’s history restores into a fresh profile, and a backup of it into a
     await app.execute(`document.querySelector('nav a[aria-label="Warp History"]').click()`)
     await expect
       .poll(() => switcherLabel(app), { timeout: 10000 })
-      .toBe('Switch account. Current: UID 100000003, Asia server')
+      .toBe('Account: UID 100000003, Asia server')
     await app.execute('document.querySelector("button[aria-haspopup=menu]").focus()')
     await app.press(DOWN)
     await expect
@@ -2202,7 +2202,7 @@ test('a quick refresh saves only newer rolls, and another account with the same 
     await app.execute('document.querySelector("nav a[aria-label=\'Warp History\']").click()')
     await expect
       .poll(() => switcherLabel(app), { timeout: 10000 })
-      .toBe('Switch account. Current: UID 600000002, America server')
+      .toBe('Account: UID 600000002, America server')
     await app.screenshot('e2e-mock-second-account')
     // With the keyboard: open the menu at the current account, move to the other one
     // and choose it.
@@ -2219,7 +2219,7 @@ test('a quick refresh saves only newer rolls, and another account with the same 
     await app.press(DOWN, ENTER)
     await expect
       .poll(() => switcherLabel(app), { timeout: 10000 })
-      .toBe('Switch account. Current: UID 800000001, Asia server')
+      .toBe('Account: UID 800000001, Asia server')
     // Its own Character Event Warp rolls, including the 25 the quick refresh added.
     await expect
       .poll(() => textOf(app, '.showing'), { timeout: 10000 })

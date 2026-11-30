@@ -92,7 +92,13 @@ const tabsOf = (counts: StoredHistory['categories']) =>
 <template>
   <main>
     <ScreenHeader :title="`${terms[game]} History`" :game="games[game]">
-      <AccountSelector v-if="account" :accounts :current="account" @switch="switchAccount" />
+      <AccountSelector
+        v-if="account"
+        :accounts
+        :current="account"
+        label="Account"
+        @switch="switchAccount"
+      />
     </ScreenHeader>
     <div class="body" :class="{ centred: empty || failure }" :aria-busy="loading">
       <EmptyState

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // Presentational: the chosen account, as a switcher while more than one is saved and
-// as text otherwise. A screen may offer All accounts (`all`), chosen while `current`
-// is null, which it only is with `all`, name the selector with its own `label`, and
-// hold the choice (`disabled`). It passes on the account
-// chosen in the switcher, or `all`.
+// as text otherwise, named by the screen's `label`. A screen may offer All accounts
+// (`all`), chosen while `current` is null, which it only is with `all`, and hold the
+// choice (`disabled`). It passes on the account chosen in the switcher, or `all`.
 import { computed } from 'vue'
 import type { SavedAccount } from '../../commands'
 import AccountChip from './AccountChip.vue'
@@ -13,7 +12,7 @@ const props = defineProps<{
   accounts: readonly SavedAccount[]
   current: { uid: string; server: string } | null
   all?: boolean
-  label?: string
+  label: string
   disabled?: boolean
 }>()
 const emit = defineEmits<{ switch: [account: SavedAccount]; all: [] }>()

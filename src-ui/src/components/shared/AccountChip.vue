@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Presentational: the chosen account, as text, while it is the only saved account;
 // with more, the account selector shows the account switcher instead. `label` names
-// it before the account, as "Account" unless the screen gives its own.
+// it before the account.
 import { spokenAccount } from '../../format'
 import AccountName from './AccountName.vue'
 
-const { label = 'Account' } = defineProps<{ uid: string; server: string; label?: string }>()
+defineProps<{ uid: string; server: string; label: string }>()
 </script>
 
 <template>

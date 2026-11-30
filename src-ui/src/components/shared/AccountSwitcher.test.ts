@@ -10,7 +10,10 @@ const accounts = [
 const current = { uid: '100000001', server: 'prod_official_asia' }
 let wrapper: ReturnType<typeof render>
 const render = () =>
-  mount(AccountSwitcher, { props: { accounts, current }, attachTo: document.body })
+  mount(AccountSwitcher, {
+    props: { accounts, current, label: 'Account' },
+    attachTo: document.body,
+  })
 afterEach(() => wrapper.unmount())
 
 const button = () => wrapper.get('button[aria-haspopup="menu"]')
@@ -19,16 +22,14 @@ const focused = () => document.activeElement
 
 test('the button names the current account and opens a menu of every saved account', async () => {
   wrapper = render()
-  expect(button().attributes('aria-label')).toBe(
-    'Switch account. Current: UID 100000001, Asia server',
-  )
+  expect(button().attributes('aria-label')).toBe('Account: UID 100000001, Asia server')
   expect(button().attributes('aria-expanded')).toBe('false')
   expect(wrapper.find('[role="menu"]').exists()).toBe(false)
   await button().trigger('click')
   expect(button().attributes('aria-expanded')).toBe('true')
   const menu = wrapper.get('[role="menu"]')
   expect(button().attributes('aria-controls')).toBe(menu.attributes('id'))
-  expect(menu.attributes('aria-label')).toBe('Saved accounts')
+  expect(menu.attributes('aria-label')).toBe('Account')
   expect(
     items().map((item) => ['.uid', '.server', '.rolls'].map((part) => item.get(part).text())),
   ).toEqual([

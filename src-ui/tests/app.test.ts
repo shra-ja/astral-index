@@ -450,9 +450,7 @@ test('with one saved account the header names it; with more it switches between 
   expect(main().querySelector('.account')).not.toBeNull()
   const { reads } = await openHistory(historyOf, { saved_accounts: () => accounts })
   expect(main().querySelector('.account')).toBeNull()
-  expect(switcher()?.getAttribute('aria-label')).toBe(
-    'Switch account. Current: UID 100000001, Asia server',
-  )
+  expect(switcher()?.getAttribute('aria-label')).toBe('Account: UID 100000001, Asia server')
   await click(switcher()!)
   const items = [...main().querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')]
   expect(items.map((item) => item.querySelector('.rolls')?.textContent)).toEqual([
@@ -476,9 +474,7 @@ test('with one saved account the header names it; with more it switches between 
       account: { uid: '100000002', server: 'prod_official_eur' },
     },
   ])
-  expect(switcher()?.getAttribute('aria-label')).toBe(
-    'Switch account. Current: UID 100000002, Europe server',
-  )
+  expect(switcher()?.getAttribute('aria-label')).toBe('Account: UID 100000002, Europe server')
   expect(tabs()[2]).toEqual(['Stellar 2', 'true'])
   // The strip follows the account, and a one-day period still reads as a range.
   expect(strip()[0]).toBe('Rolls stored: 2')
