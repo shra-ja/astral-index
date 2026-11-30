@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  hasAdapter,
   holdsAccount,
   categoryTabs,
   dateRangeLabel,
@@ -13,13 +14,21 @@ import {
   serverDateTime,
   serverName,
   serverToday,
+  spokenAccount,
+  writtenAccount,
   storedPeriod,
   utcOffset,
 } from './format'
 
+test('only Star Rail has an adapter, for now', () => {
+  expect(hasAdapter('honkai-star-rail')).toBe(true)
+  expect(hasAdapter('genshin-impact')).toBe(false)
+})
+
 test('Backup & Restore is the one screen that covers every game', () => {
   expect(isGameScreen('history')).toBe(true)
   expect(isGameScreen('import')).toBe(true)
+  expect(isGameScreen('export')).toBe(true)
   expect(isGameScreen('backup')).toBe(false)
 })
 
@@ -73,6 +82,15 @@ test('servers read as the game names them, and unknown ones as given', () => {
     'China (Bilibili)',
     'prod_official_new',
   ])
+})
+
+test('an account is spoken by its UID and server name', () => {
+  expect(spokenAccount({ uid: '100000001', server: 'prod_official_asia' })).toBe(
+    'UID 100000001, Asia server',
+  )
+  expect(spokenAccount({ uid: '100000001', server: 'synthetic-server' })).toBe(
+    'UID 100000001, synthetic-server server',
+  )
 })
 
 test('device times read in local time, here given as UTC', () => {
@@ -158,4 +176,10 @@ test('an account is held when a history has its UID on the same server', () => {
   expect(holdsAccount(history, { uid: '800000117', server: 'prod_official_asia' })).toBe(true)
   expect(holdsAccount(history, { uid: '800000117', server: 'prod_official_eur' })).toBe(false)
   expect(holdsAccount(history, { uid: '800009999', server: 'prod_official_asia' })).toBe(false)
+})
+
+test('an account is written by its UID and server name', () => {
+  expect(writtenAccount({ uid: '800000117', server: 'prod_official_asia' })).toBe(
+    'UID 800000117 (Asia)',
+  )
 })

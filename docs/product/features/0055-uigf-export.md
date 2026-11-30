@@ -105,7 +105,7 @@ standard's note, and the empty and error states.
 - [x] **Shared account selector.** A refactor with no change in behaviour: the
   History screen's account switcher, its single-account chip and the choice
   between them move to the shared components unchanged.
-- [ ] **Screen.** The route and sidebar link, the selector's All accounts
+- [x] **Screen.** The route and sidebar link, the selector's All accounts
   option, test first, a `useExport` composable and small presentational
   components, the webview's types and messages, keyboard operation, and an
   end-to-end test that exports through the mock and checks the file; then the

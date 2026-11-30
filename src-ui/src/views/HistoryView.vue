@@ -4,12 +4,11 @@
 // more than one is saved, its banner categories with their counts, a summary of
 // the chosen category, and a page of it, newest first, as a list, tiles or icons. Only Star
 // Rail has an adapter; until something is saved, it points to the Import screen.
-import { Download } from '@lucide/vue'
+import { Download, TextAlignStart } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import CategoryTabs from '../components/history/CategoryTabs.vue'
 import DateRangeFilter from '../components/history/DateRangeFilter.vue'
-import EmptyState from '../components/history/EmptyState.vue'
 import HistoryFailed from '../components/history/HistoryFailed.vue'
 import LayoutSwitch from '../components/history/LayoutSwitch.vue'
 import RarityFilters from '../components/history/RarityFilters.vue'
@@ -21,11 +20,13 @@ import RollSearch from '../components/history/RollSearch.vue'
 import SummaryStrip from '../components/history/SummaryStrip.vue'
 import ScreenHeader from '../components/layout/ScreenHeader.vue'
 import AccountSelector from '../components/shared/AccountSelector.vue'
+import EmptyState from '../components/shared/EmptyState.vue'
 import type { StoredHistory } from '../commands'
 import { useHistory } from '../composables/useHistory'
 import {
   categoryTabs,
   games,
+  hasAdapter,
   serverToday,
   storedPeriod,
   terms,
@@ -63,7 +64,7 @@ const {
 // Kept across categories and accounts while the screen is open.
 const layout = ref<Layout>('list')
 
-const available = computed(() => props.game === 'honkai-star-rail')
+const available = computed(() => hasAdapter(props.game))
 // The router keeps this screen when only the game changes, so each switch to Star
 // Rail reads its history afresh.
 watch(
@@ -91,10 +92,21 @@ const tabsOf = (counts: StoredHistory['categories']) =>
 <template>
   <main>
     <ScreenHeader :title="`${terms[game]} History`" :game="games[game]">
-      <AccountSelector v-if="account" :accounts :current="account" @switch="switchAccount" />
+      <AccountSelector
+        v-if="account"
+        :accounts
+        :current="account"
+        label="Account"
+        @switch="switchAccount"
+      />
     </ScreenHeader>
     <div class="body" :class="{ centred: empty || failure }" :aria-busy="loading">
-      <EmptyState v-if="empty" :term="terms[game]" :game="games[game]">
+      <EmptyState
+        v-if="empty"
+        :icon="TextAlignStart"
+        :title="`No ${terms[game]} History Yet`"
+        :text="`Import your ${games[game]} history to see every ${terms[game].toLowerCase()} here. Nothing is downloaded until you choose to retrieve it.`"
+      >
         <RouterLink class="button" :to="{ name: 'import', params: { game } }">
           <Download :size="16" />
           Go to Import

@@ -24,6 +24,8 @@ import {
   chooseRestore,
   cancelRestore,
   confirmRestore,
+  exportUigf,
+  openUigfStandard,
 } from './commands'
 
 // Tauri rejects a command with the native failure as plain data, not an Error.
@@ -74,6 +76,9 @@ test('known native kinds pass through and anything else becomes unavailable', as
     'restore_changed',
     'import_under_way',
     'not_history_file',
+    'export_invalid',
+    'export_failed',
+    'export_in_data_folder',
   ]) {
     mockIPC(() => reject({ kind }))
     expect(await extractAutomatically()).toEqual({ kind })
@@ -102,6 +107,38 @@ test('known native kinds pass through and anything else becomes unavailable', as
     { kind: 'unsupported_file', code: { format: 'uigf', major: 5 } },
     { kind: 'unsupported_file', code: { format: 'uigf', major: 5, minor: '0' } },
     { kind: 'unsupported_file', code: { format: 'something_new' } },
+    { kind: 'nothing_to_export' },
+    { kind: 'nothing_to_export', code: {} },
+    { kind: 'nothing_to_export', code: [null] },
+    {
+      kind: 'nothing_to_export',
+      code: [{ uid: 100000001, server: 'prod_official_asia', outcome: { kind: 'no_timezone' } }],
+    },
+    {
+      kind: 'nothing_to_export',
+      code: [{ uid: '100000001', server: 8, outcome: { kind: 'no_timezone' } }],
+    },
+    { kind: 'nothing_to_export', code: [{ uid: '100000001', server: 'prod_official_asia' }] },
+    {
+      kind: 'nothing_to_export',
+      code: [{ uid: '100000001', server: 'prod_official_asia', outcome: { kind: 'lost' } }],
+    },
+    {
+      kind: 'nothing_to_export',
+      code: [
+        { uid: '100000001', server: 'prod_official_asia', outcome: { kind: 'rolls', written: 0 } },
+      ],
+    },
+    {
+      kind: 'nothing_to_export',
+      code: [
+        {
+          uid: '100000001',
+          server: 'prod_official_asia',
+          outcome: { kind: 'rolls', written: 0, without_pool_id: -1 },
+        },
+      ],
+    },
   ]) {
     mockIPC(() => reject(unexpected))
     expect(await extractAutomatically()).toEqual({ kind: 'unavailable' })
@@ -547,4 +584,68 @@ test('any command that finds the history unusable tells whoever watches for it',
   mockIPC(() => reject({ kind: 'history_not_upgraded', code: null }))
   await lastImport()
   expect(seen).toEqual(['history-v2-20261021-143000.sqlite'])
+})
+
+test('an export sends the account chosen, or none for All accounts, and gets back the file’s name and what it did with each account', async () => {
+  const calls: [string, unknown][] = []
+  const accounts = [
+    {
+      uid: '100000001',
+      server: 'prod_official_asia',
+      outcome: { kind: 'rolls', written: 2030, without_pool_id: 38 },
+    },
+    { uid: '100000002', server: 'prod_official_usa', outcome: { kind: 'no_timezone' } },
+  ]
+  mockIPC((cmd, args) => {
+    calls.push([cmd, args])
+    return { kind: 'saved', name: 'Astral-Index-UIGF-2026-11-28.json', accounts }
+  })
+  expect(await exportUigf(null)).toEqual({
+    saved: { name: 'Astral-Index-UIGF-2026-11-28.json', accounts },
+  })
+  const chosen = { uid: '100000001', server: 'prod_official_asia', timezone: 8, rolls: 2030 }
+  await exportUigf(chosen)
+  expect(calls).toEqual([
+    ['export_uigf', {}],
+    ['export_uigf', { account: { uid: '100000001', server: 'prod_official_asia' } }],
+  ])
+  mockIPC(() => ({ kind: 'cancelled' }))
+  expect(await exportUigf(null)).toEqual({ cancelled: true })
+  mockIPC(() => reject({ kind: 'export_failed' }))
+  expect(await exportUigf(null)).toEqual({ failure: { kind: 'export_failed' } })
+})
+
+test('an export with nothing to export says what it did with each account', async () => {
+  const accounts = [
+    {
+      uid: '100000001',
+      server: 'prod_official_asia',
+      outcome: { kind: 'rolls', written: 0, without_pool_id: 12 },
+    },
+    { uid: '100000002', server: 'prod_official_usa', outcome: { kind: 'no_timezone' } },
+    { uid: '100000003', server: 'prod_official_eur', outcome: { kind: 'repeated_uid' } },
+  ]
+  mockIPC(() => reject({ kind: 'nothing_to_export', code: accounts }))
+  expect(await exportUigf(null)).toEqual({ failure: { kind: 'nothing_to_export', accounts } })
+  // Only the parts each account's known shape names are kept.
+  mockIPC(() =>
+    reject({
+      kind: 'nothing_to_export',
+      code: [{ ...accounts[1], path: '/private', outcome: { kind: 'no_timezone', detail: 1 } }],
+    }),
+  )
+  expect(await exportUigf(null)).toEqual({
+    failure: { kind: 'nothing_to_export', accounts: [accounts[1]] },
+  })
+})
+
+test('the standard opens with no arguments, failing by kind alone', async () => {
+  const calls: [string, unknown][] = []
+  mockIPC((cmd, args) => {
+    calls.push([cmd, args])
+  })
+  expect(await openUigfStandard()).toBeUndefined()
+  expect(calls).toEqual([['open_uigf_standard', {}]])
+  mockIPC(() => reject({ kind: 'open_failed' }))
+  expect(await openUigfStandard()).toEqual({ kind: 'open_failed' })
 })

@@ -701,6 +701,99 @@ test('Backup & Restore saves a checked backup and checks one to restore, where t
   }
 }, 120000)
 
+test('Export saves the saved history as a UIGF file where the mock answers, refusing the data folder', async () => {
+  const exports = resolve(results, 'e2e-exports')
+  rmSync(exports, { recursive: true, force: true })
+  mkdirSync(exports, { recursive: true })
+  const target = resolve(exports, 'history-uigf.json')
+  await withMock('history', {}, async (app) => {
+    const folder = resolve(mockData, 'astral-index-mock')
+    const answer = resolve(folder, 'export-as.txt')
+    const status = () => textOf(app, ".action-card [role='status']")
+    // With nothing saved, the screen offers Import instead.
+    await expect.poll(() => heading(app), { timeout: 10000 }).toBe('Warp History')
+    await app.execute('document.querySelector("nav a[aria-label=Export]").click()')
+    await expect.poll(() => heading(app), { timeout: 5000 }).toBe('Export')
+    await expect
+      .poll(() => textOf(app, "main [role='status'] h2"), { timeout: 5000 })
+      .toBe('No Warp History to Export')
+    await app.execute(
+      `[...document.querySelectorAll('main a')].find(a => a.textContent.trim() === 'Go to Import').click()`,
+    )
+    await expect.poll(() => heading(app), { timeout: 5000 }).toBe('Import')
+    await chooseCache(app)
+    await expect.poll(() => textOf(app, '.review h2'), { timeout: 30000 }).toMatch(/^Ready to save/)
+    await click(app, '.review', 'Save 2,060 rolls')
+    await expect.poll(() => textOf(app, '.saved h2'), { timeout: 10000 }).toBe('2,060 Rolls Saved')
+    // The sidebar's Export link works from the keyboard, and so does the export.
+    await app.execute('document.querySelector("nav a[aria-label=Export]").focus()')
+    await app.press(ENTER)
+    await expect.poll(() => heading(app), { timeout: 5000 }).toBe('Export')
+    expect(await app.execute('return location.hash')).toBe('#/honkai-star-rail/export')
+    await expect
+      .poll(
+        () =>
+          app.execute(
+            `return document.querySelector('.choice [role=group]')?.getAttribute('aria-label') ?? null`,
+          ),
+        { timeout: 5000 },
+      )
+      .toBe('Account to export: UID 800000001, Asia server')
+    expect(await accessibilityViolations(app)).toEqual([])
+    await app.screenshot('e2e-export')
+    // The mock answers the save dialog with the path its tests write.
+    writeFileSync(answer, `${target}\n`)
+    await app.execute(
+      `[...document.querySelectorAll('.action-card button')].find(b => b.textContent.trim() === 'Export UIGF file…').focus()`,
+    )
+    await app.press(ENTER)
+    await expect
+      .poll(status, { timeout: 10000 })
+      .toBe('Saved history-uigf.json, with 1 account and 2,060 rolls.')
+    // A target in the data folder is refused, and nothing is written there.
+    writeFileSync(answer, resolve(folder, 'export.json'))
+    await click(app, '.action-card', 'Export UIGF file…')
+    await expect
+      .poll(status, { timeout: 10000 })
+      .toBe('That folder holds your saved history. Choose another folder for the export.')
+    expect(existsSync(resolve(folder, 'export.json'))).toBe(false)
+    // A folder that does not exist fails, leaving no partial file.
+    writeFileSync(answer, resolve(exports, 'missing', 'export.json'))
+    await click(app, '.action-card', 'Export UIGF file…')
+    await expect
+      .poll(status, { timeout: 10000 })
+      .toBe('The file couldn’t be saved there. Choose another folder and try again.')
+    // Cancelling the dialog writes nothing and reports nothing.
+    rmSync(answer)
+    await click(app, '.action-card', 'Export UIGF file…')
+    await expect.poll(status, { timeout: 10000 }).toBe('')
+    // The standard opens through the mock's record of what it would open.
+    await click(app, '.standard', 'Read the standard')
+    await expect
+      .poll(() => readFileSync(resolve(folder, 'opened.txt'), 'utf8'), { timeout: 5000 })
+      .toBe('browse https://uigf.org/en/standards/uigf.html\n')
+  })
+  // The file is UIGF v4.2 from this app, with the account's rolls as saved.
+  expect(readdirSync(exports)).toEqual(['history-uigf.json'])
+  const file = JSON.parse(readFileSync(target, 'utf8')) as {
+    info: Record<string, unknown>
+    hkrpg: { uid: unknown; timezone: unknown; list: { id: unknown; gacha_id: unknown }[] }[]
+  }
+  expect(file.info).toMatchObject({
+    export_app: 'Astral Index',
+    export_app_version: '0.0.0',
+    version: 'v4.2',
+  })
+  expect(file.hkrpg.map(({ uid, timezone, list }) => [uid, timezone, list.length])).toEqual([
+    ['800000001', 8, 2060],
+  ])
+  expect(
+    file.hkrpg[0].list.every(
+      ({ id, gacha_id }) => typeof id === 'string' && typeof gacha_id === 'string',
+    ),
+  ).toBe(true)
+}, 120000)
+
 test('Restore replaces the history with a backup, keeping the history as a safety copy, which can be restored', async () => {
   const backups = resolve(results, 'e2e-restore')
   rmSync(backups, { recursive: true, force: true })
@@ -948,7 +1041,7 @@ test('1.0.0’s history restores into a fresh profile, and a backup of it into a
     await app.execute(`document.querySelector('nav a[aria-label="Warp History"]').click()`)
     await expect
       .poll(() => switcherLabel(app), { timeout: 10000 })
-      .toBe('Switch account. Current: UID 100000003, Asia server')
+      .toBe('Account: UID 100000003, Asia server')
     await app.execute('document.querySelector("button[aria-haspopup=menu]").focus()')
     await app.press(DOWN)
     await expect
@@ -2109,7 +2202,7 @@ test('a quick refresh saves only newer rolls, and another account with the same 
     await app.execute('document.querySelector("nav a[aria-label=\'Warp History\']").click()')
     await expect
       .poll(() => switcherLabel(app), { timeout: 10000 })
-      .toBe('Switch account. Current: UID 600000002, America server')
+      .toBe('Account: UID 600000002, America server')
     await app.screenshot('e2e-mock-second-account')
     // With the keyboard: open the menu at the current account, move to the other one
     // and choose it.
@@ -2126,7 +2219,7 @@ test('a quick refresh saves only newer rolls, and another account with the same 
     await app.press(DOWN, ENTER)
     await expect
       .poll(() => switcherLabel(app), { timeout: 10000 })
-      .toBe('Switch account. Current: UID 800000001, Asia server')
+      .toBe('Account: UID 800000001, Asia server')
     // Its own Character Event Warp rolls, including the 25 the quick refresh added.
     await expect
       .poll(() => textOf(app, '.showing'), { timeout: 10000 })

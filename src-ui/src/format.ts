@@ -23,9 +23,12 @@ export const games = {
   'honkai-star-rail': 'Honkai: Star Rail',
 } as const
 export type Game = keyof typeof games
+/** Whether the app has the game's adapter, so its history can be imported, shown and
+ * exported: Star Rail alone, for now. */
+export const hasAdapter = (game: Game) => game === 'honkai-star-rail'
 
 /** The screens each game has. */
-export type GameScreen = 'history' | 'import'
+export type GameScreen = 'history' | 'import' | 'export'
 /** The screens covering every game, outside the selected game's (decision 0033); the
  * History Unavailable screen shows while the history can't be used (feature 0037). */
 const appScreens = ['backup', 'unavailable'] as const
@@ -216,6 +219,12 @@ const servers: Record<string, string> = {
 }
 /** "Asia" for `prod_official_asia`; a server we don't know shows as given. */
 export const serverName = (server: string) => servers[server] ?? server
+/** An account as assistive tech reads it: "UID 100000001, Asia server". */
+export const spokenAccount = ({ uid, server }: { uid: string; server: string }) =>
+  `UID ${uid}, ${serverName(server)} server`
+/** An account as messages name it: "UID 800000117 (Asia)". */
+export const writtenAccount = ({ uid, server }: { uid: string; server: string }) =>
+  `UID ${uid} (${serverName(server)})`
 
 /** The `gacha_type` codes in the order retrieval requests them. */
 export const retrievalOrder = ['1', '2', '11', '12', '21', '22']

@@ -4,19 +4,23 @@ The Vue webview app, as the `astral-index-ui` npm workspace. See
 [decision 0011](../docs/architecture/decisions/0011-vue-frontend.md) for the conventions.
 
 - `src/main.ts` mounts `App.vue`, the shell with the sidebar beside the current
-  screen and the About dialog over it; `src/router/` maps each game's History and Import
-  routes, and the app-wide Backup & Restore and History Unavailable routes, to
+  screen and the About dialog over it; `src/router/` maps each game's History, Import and
+  Export routes, and the app-wide Backup & Restore and History Unavailable routes, to
   views, with hash history; its guard asks whether the history can be used before
   the first screen, and keeps the game screens away while it can't.
 - `src/views/` holds screens: `HistoryView.vue` shows saved history,
-  `ImportView.vue` retrieval and file import, `BackupView.vue` Backup & Restore and
+  `ImportView.vue` retrieval and file import, `ExportView.vue` UIGF export,
+  `BackupView.vue` Backup & Restore and
   `UnavailableView.vue` History Unavailable, for a history that couldn't be upgraded. Views wire composables to components and
   move focus.
 - `src/components/` holds presentational components, which take props and emit
   events and never make native calls, grouped by where they are used:
   `layout/` for the shell and screen frame (`AppSidebar`, `ScreenHeader`,
   and `SizeOverlay`, the development window size overlay),
-  `history/` for the History screen, `import/` for the Import screen, `backup/`
+  `history/` for the History screen, `import/` for the Import screen, `export/`
+  for the Export screen (`ExportCard`, the UIGF File card, with `LeftOut` for
+  what an export left out, and `StandardNote`, the note on the standard it
+  follows), `backup/`
   for Backup & Restore (`BackupCard`, `RestoreCard`, and `RestoreConfirm`,
   the restore confirmation, with a `ContentsPanel` for each history, and
   `LeaveRestoreDialog`, asking before leaving it), `unavailable/` for History
@@ -25,8 +29,10 @@ The Vue webview app, as the `astral-index-ui` npm workspace. See
   its main view, and `NoticesList`, the third-party notices), and `shared/` for pieces any screen may use
   (`AccountSelector`, the chosen account as a switcher while more than one is
   saved (`AccountSwitcher`) and as text otherwise (`AccountChip`), both showing
-  its UID and server through `AccountName`;
-  `ActionCard`, the card offering one action on Import and Backup & Restore,
+  its UID and server through `AccountName`, with All accounts first where a
+  screen offers it;
+  `EmptyState`, what a screen shows while no history is saved;
+  `ActionCard`, the card offering one action on Import, Export and Backup & Restore,
   with `StatusLine` for what its action reported; `StatusCard`, the card
   in the middle of the screen holding its whole status, with `FailureSummary`
   for what failed; `IconTile`, the tile that draws an action or failure card's
@@ -37,6 +43,8 @@ The Vue webview app, as the `astral-index-ui` npm workspace. See
   commands: `useImport.ts` runs retrieval and history-file import, review and saving,
   `useDataFolder.ts` reads the app's details and opens the data folder,
   `useOpenings.ts` opens the folder or the issues page, saying which failed,
+  `useExport.ts` exports a UIGF file of All accounts or the one chosen, saying
+  what it saved and left out, and opens the standard on request,
   `useAbout.ts` builds on both for the About dialog, adding the notices, and `useHistory.ts` reads the saved accounts and saved history a
   page at a time, keeping each game's account chosen in the switcher until the
   app restarts or a save into that game. `useBackup.ts` saves a backup and

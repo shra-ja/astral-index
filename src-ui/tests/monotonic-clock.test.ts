@@ -15,7 +15,7 @@ test('a click still lands when the wall clock steps back after mounting', async 
   Date.now = monotonic(() => wall() - back)
   try {
     const wrapper = mount(AccountSwitcher, {
-      props: { accounts, current: accounts[0] },
+      props: { accounts, current: accounts[0], label: 'Account' },
       attachTo: document.body,
     })
     back = 50

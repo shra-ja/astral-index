@@ -6,7 +6,7 @@ import AppSidebar from './AppSidebar.vue'
 type Game = 'genshin-impact' | 'honkai-star-rail'
 const sidebar = (
   game: Game,
-  screen: 'history' | 'import' | 'backup' | 'unavailable',
+  screen: 'history' | 'import' | 'export' | 'backup' | 'unavailable',
   games: Game[] = ['genshin-impact', 'honkai-star-rail'],
   locked = false,
 ) => mount(AppSidebar, { props: { game, screen, games, locked }, global: { plugins: [router] } })
@@ -30,6 +30,7 @@ test('lists the games and screens as links, marking the current ones', () => {
   expect(links(wrapper, 'sidebar-screens')).toEqual([
     ['Warp History', '#/honkai-star-rail/history', 'page'],
     ['Import', '#/honkai-star-rail/import', undefined],
+    ['Export', '#/honkai-star-rail/export', undefined],
   ])
   // Backup & Restore covers every game, in a group of its own (decision 0033).
   expect(wrapper.get('#sidebar-data').text()).toBe('Data')
@@ -47,6 +48,18 @@ test('switching games keeps the current screen, and each game names its history'
   expect(links(wrapper, 'sidebar-screens')).toEqual([
     ['Wish History', '#/genshin-impact/history', undefined],
     ['Import', '#/genshin-impact/import', 'page'],
+    ['Export', '#/genshin-impact/export', undefined],
+  ])
+  // On the Export screen, the game links keep it.
+  const exporting = sidebar('honkai-star-rail', 'export')
+  expect(links(exporting, 'sidebar-games')).toEqual([
+    ['Genshin Impact', '#/genshin-impact/export', undefined],
+    ['Honkai: Star Rail', '#/honkai-star-rail/export', 'true'],
+  ])
+  expect(links(exporting, 'sidebar-screens')[2]).toEqual([
+    'Export',
+    '#/honkai-star-rail/export',
+    'page',
   ])
 })
 
@@ -60,6 +73,7 @@ test('on Backup & Restore no game is current, and the game shown last keeps its 
   expect(links(wrapper, 'sidebar-screens')).toEqual([
     ['Wish History', '#/genshin-impact/history', undefined],
     ['Import', '#/genshin-impact/import', undefined],
+    ['Export', '#/genshin-impact/export', undefined],
   ])
   expect(links(wrapper, 'sidebar-data')).toEqual([['Backup & Restore', '#/backup', 'page']])
 })
@@ -80,6 +94,7 @@ test('labels stay in each link, beside the game monograms, for the expanded side
     'SRHonkai: Star Rail',
     'Warp History',
     'Import',
+    'Export',
     'Backup & Restore',
   ])
 })
@@ -96,6 +111,7 @@ test('each link names itself in a tooltip beside it, for the icon rail', () => {
     ['Honkai: Star Rail', 'right'],
     ['Warp History', 'right'],
     ['Import', 'right'],
+    ['Export', 'right'],
     ['Backup & Restore', 'right'],
   ])
   // The links already carry their names, so the tooltips only show them.

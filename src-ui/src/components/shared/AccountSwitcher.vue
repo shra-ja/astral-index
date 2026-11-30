@@ -1,41 +1,56 @@
 <script setup lang="ts">
 // Presentational: the account switcher, a menu button listing every saved account
-// with its rolls. It emits the chosen account and never switches by itself. Arrow
-// keys, Home and End move through the menu; Escape, Tab or a press outside close it.
+// with its rolls, and All accounts first when a screen offers it (`all`), chosen
+// while `current` is null, which it only is with `all`. `label` names it before the
+// choice and names its menu; `disabled` holds the choice. It emits the chosen
+// account, or `all`, and never switches by itself. Arrow keys, Home and End move
+// through the menu; Escape, Tab or a press outside close it.
 import { Check, ChevronDown } from '@lucide/vue'
-import { nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import type { SavedAccount } from '../../commands'
-import { plural, serverName } from '../../format'
+import { plural, serverName, spokenAccount } from '../../format'
 import AccountName from './AccountName.vue'
 
 const props = defineProps<{
-  accounts: SavedAccount[]
-  current: { uid: string; server: string }
+  accounts: readonly SavedAccount[]
+  current: { uid: string; server: string } | null
+  all?: boolean
+  label: string
+  disabled?: boolean
 }>()
-const emit = defineEmits<{ switch: [account: SavedAccount] }>()
+const emit = defineEmits<{ switch: [account: SavedAccount]; all: [] }>()
 
 const open = ref(false)
 const menuId = useId()
 const root = useTemplateRef('root')
 const toggle = useTemplateRef('toggle')
-const items = useTemplateRef<HTMLButtonElement[]>('items')
+const menu = useTemplateRef('menu')
 
 const isCurrent = (account: SavedAccount) =>
-  account.uid === props.current.uid && account.server === props.current.server
+  account.uid === props.current?.uid && account.server === props.current.server
+const chosen = computed(() =>
+  props.current
+    ? spokenAccount(props.current)
+    : `All accounts, ${props.accounts.length.toLocaleString('en-US')}`,
+)
 
-// Only read while the menu is open, when its items are rendered.
-const menuItems = () => items.value as HTMLButtonElement[]
+// Only read while the menu is open, when its items are rendered: All accounts, if
+// offered, then each account.
+const menuItems = () => [
+  ...(menu.value as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'),
+]
 
 function focusItem(index: number) {
   const all = menuItems()
   all[(index + all.length) % all.length]?.focus()
 }
 
-/** Open the menu with focus on the current account. */
+/** Open the menu with focus on the current choice. */
 async function show() {
   open.value = true
   await nextTick()
-  focusItem(Math.max(0, props.accounts.findIndex(isCurrent)))
+  const first = props.all ? 1 : 0
+  focusItem(props.current ? Math.max(0, props.accounts.findIndex(isCurrent)) + first : 0)
 }
 
 function close(refocus: boolean) {
@@ -55,7 +70,7 @@ function onMenuKey(event: KeyboardEvent) {
     ArrowDown: index + 1,
     ArrowUp: index - 1,
     Home: 0,
-    End: props.accounts.length - 1,
+    End: menuItems().length - 1,
   }
   if (event.key in moves) {
     event.preventDefault()
@@ -70,6 +85,10 @@ function onMenuKey(event: KeyboardEvent) {
 
 function choose(account: SavedAccount) {
   if (!isCurrent(account)) emit('switch', account)
+  close(true)
+}
+function chooseAll() {
+  if (props.current) emit('all')
   close(true)
 }
 
@@ -91,28 +110,48 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
       type="button"
       class="toggle"
       aria-haspopup="menu"
+      :disabled
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
-      :aria-label="`Switch account. Current: UID ${current.uid}, ${serverName(current.server)} server`"
+      :aria-label="`${label}: ${chosen}`"
       @click="open ? close(false) : show()"
       @keydown="onButtonKey"
     >
-      <AccountName :uid="current.uid" :server="current.server" />
+      <AccountName v-if="current" :uid="current.uid" :server="current.server" />
+      <template v-else>
+        <span class="all">All accounts</span>
+        <span class="count">{{ accounts.length.toLocaleString('en-US') }}</span>
+      </template>
       <ChevronDown :size="14" class="chevron" aria-hidden="true" />
     </button>
     <div
       v-if="open"
       :id="menuId"
+      ref="menu"
       class="menu"
       role="menu"
-      aria-label="Saved accounts"
+      :aria-label="label"
       @keydown="onMenuKey"
     >
-      <span class="heading" aria-hidden="true">Saved accounts</span>
+      <template v-if="all">
+        <button
+          type="button"
+          class="item"
+          role="menuitemradio"
+          tabindex="-1"
+          :aria-checked="!current"
+          @click="chooseAll"
+        >
+          <span class="mark"><Check v-if="!current" :size="14" aria-hidden="true" /></span>
+          <span class="all">All accounts</span>
+          <span class="rolls">{{ plural(accounts.length, 'account') }}</span>
+        </button>
+        <div class="divider" role="separator"></div>
+      </template>
+      <span v-else class="heading" aria-hidden="true">Saved accounts</span>
       <button
         v-for="account in accounts"
         :key="`${account.uid}@${account.server}`"
-        ref="items"
         type="button"
         class="item"
         role="menuitemradio"
@@ -163,6 +202,18 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
   font-size: 12px;
   white-space: nowrap;
 }
+.toggle .all {
+  font-size: 14px;
+}
+/* How many accounts All accounts covers, as a pill like the server's. */
+.count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-rim);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .chevron {
   color: var(--text-secondary);
 }
@@ -210,6 +261,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
 .item:focus-visible,
 .item[aria-checked='true'] {
   background: var(--control);
+}
+.divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--rim);
 }
 .mark {
   display: flex;

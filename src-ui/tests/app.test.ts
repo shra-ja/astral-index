@@ -80,8 +80,8 @@ function icons() {
     [...svg.classList].find((name) => name.startsWith('lucide-'))!.slice('lucide-'.length),
   )
 }
-// The icons below the sidebar's five: the current screen's, then any dialog's.
-const screenIcons = () => icons().slice(5)
+// The icons below the sidebar's six: the current screen's, then any dialog's.
+const screenIcons = () => icons().slice(6)
 
 const panel = () => document.querySelector<HTMLElement>('.retrieval')!
 // Each step of the flow is its own screen inside the panel, rendered only while shown.
@@ -203,14 +203,19 @@ test('opens on Star Rail’s warp history, with the games and screens in a sideb
   ])
   expect(named(sidebar(), 'Genshin Impact').getAttribute('href')).toBe('#/genshin-impact/history')
   expect(named(sidebar(), 'Import').getAttribute('href')).toBe('#/honkai-star-rail/import')
+  expect(named(sidebar(), 'Export').getAttribute('href')).toBe('#/honkai-star-rail/export')
   expect(named(sidebar(), 'Backup & Restore').getAttribute('href')).toBe('#/backup')
   expect(sidebar().textContent).toContain('Stored on this device')
   expect(document.querySelector('[role="status"]')?.textContent).toContain('No Warp History Yet')
+  expect(document.querySelector('[role="status"] p')?.textContent?.trim()).toBe(
+    'Import your Honkai: Star Rail history to see every warp here. Nothing is downloaded until you choose to retrieve it.',
+  )
   expect(document.querySelector('.retrieval')).toBeNull()
   expect(document.body.textContent).not.toMatch(/pity|guarantee|win rate/i)
   expect(icons()).toEqual([
     'text-align-start',
     'download',
+    'upload',
     'database-backup',
     'info',
     'lock',
@@ -228,6 +233,7 @@ test('switching games keeps the screen, and each game names its own history', as
     ['Wish History', 'page'],
   ])
   expect(document.querySelector('[role="status"]')?.textContent).toContain('No Wish History Yet')
+  expect(document.querySelector('[role="status"] p')?.textContent).toContain('see every wish here')
   await openImport()
   expect(location.hash).toBe('#/genshin-impact/import')
   expect(heading()).toBe('Import')
@@ -444,9 +450,7 @@ test('with one saved account the header names it; with more it switches between 
   expect(main().querySelector('.account')).not.toBeNull()
   const { reads } = await openHistory(historyOf, { saved_accounts: () => accounts })
   expect(main().querySelector('.account')).toBeNull()
-  expect(switcher()?.getAttribute('aria-label')).toBe(
-    'Switch account. Current: UID 100000001, Asia server',
-  )
+  expect(switcher()?.getAttribute('aria-label')).toBe('Account: UID 100000001, Asia server')
   await click(switcher()!)
   const items = [...main().querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')]
   expect(items.map((item) => item.querySelector('.rolls')?.textContent)).toEqual([
@@ -470,9 +474,7 @@ test('with one saved account the header names it; with more it switches between 
       account: { uid: '100000002', server: 'prod_official_eur' },
     },
   ])
-  expect(switcher()?.getAttribute('aria-label')).toBe(
-    'Switch account. Current: UID 100000002, Europe server',
-  )
+  expect(switcher()?.getAttribute('aria-label')).toBe('Account: UID 100000002, Europe server')
   expect(tabs()[2]).toEqual(['Stellar 2', 'true'])
   // The strip follows the account, and a one-day period still reads as a range.
   expect(strip()[0]).toBe('Rolls stored: 2')
@@ -1821,4 +1823,167 @@ test('the card’s status line says what failed last', async () => {
   await click(button(main(), 'Restore a backup…'))
   await settle()
   expect(unavailableStatus()).toBe('This backup is damaged and can’t be restored.')
+})
+
+const exportAccounts = [
+  { uid: '800000117', server: 'prod_official_asia', timezone: 8, rolls: 2030 },
+  { uid: '800000245', server: 'prod_official_eur', timezone: 1, rolls: 1204 },
+]
+const exportStatus = () => document.querySelector('.action-card [role="status"]')!
+const openExport = () => follow(named(sidebar(), 'Export'))
+
+test('Export saves a UIGF file of All accounts or the one chosen, saying what it wrote and left out', async () => {
+  const exporting = pending()
+  const sent: unknown[] = []
+  const calls = serve({
+    saved_accounts: () => exportAccounts,
+    export_uigf: (args) => {
+      sent.push(args)
+      return exporting.handler()
+    },
+  })
+  await openExport()
+  expect(location.hash).toBe('#/honkai-star-rail/export')
+  expect(heading()).toBe('Export')
+  expect(document.querySelector('header .game')?.textContent).toBe('Honkai: Star Rail')
+  expect(current(sidebar())).toEqual([
+    ['Honkai: Star Rail', 'true'],
+    ['Export', 'page'],
+  ])
+  const main = document.querySelector('main')!
+  expect(main.querySelector('h2')?.textContent).toBe('Export Warp History')
+  expect(screenIcons()).toEqual(['file-up', 'chevron-down', 'external-link'])
+  const selector = main.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!
+  expect(selector.getAttribute('aria-label')).toBe('Account to export: All accounts, 2')
+  // All accounts sends no account.
+  await click(button(main, 'Export UIGF file…'))
+  expect(sent).toEqual([{}])
+  expect(button(main, 'Exporting…').disabled).toBe(true)
+  exporting.resolve({
+    kind: 'saved',
+    name: 'Astral-Index-UIGF-2026-11-28.json',
+    accounts: [
+      {
+        uid: '800000117',
+        server: 'prod_official_asia',
+        outcome: { kind: 'rolls', written: 1992, without_pool_id: 38 },
+      },
+      {
+        uid: '800000245',
+        server: 'prod_official_eur',
+        outcome: { kind: 'rolls', written: 1204, without_pool_id: 0 },
+      },
+    ],
+  })
+  await settle()
+  expect(exportStatus().querySelector('.done')?.textContent?.trim()).toBe(
+    'Saved Astral-Index-UIGF-2026-11-28.json, with 2 accounts and 3,196 rolls.',
+  )
+  expect(exportStatus().querySelector('.left-out li')?.textContent).toBe(
+    '38 rolls of UID 800000117 (Asia), saved without a banner ID.',
+  )
+  // Choosing an account clears the outcome, and the export sends it.
+  await click(selector)
+  const items = [...main.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')]
+  await click(items[2])
+  expect(exportStatus().textContent?.trim()).toBe('')
+  expect(selector.getAttribute('aria-label')).toBe(
+    'Account to export: UID 800000245, Europe server',
+  )
+  serve({
+    saved_accounts: () => exportAccounts,
+    export_uigf: (args) => {
+      sent.push(args)
+      return { kind: 'cancelled' }
+    },
+  })
+  await click(button(main, 'Export UIGF file…'))
+  await settle()
+  expect(sent[1]).toEqual({ account: { uid: '800000245', server: 'prod_official_eur' } })
+  expect(exportStatus().textContent?.trim()).toBe('')
+  // Nothing was fetched or written besides the export.
+  expect(flow(calls)).toEqual(['saved_accounts', 'export_uigf'])
+})
+
+test('Export opens the standard on request, giving its address when it can’t', async () => {
+  const calls = serve({
+    saved_accounts: () => exportAccounts,
+    open_uigf_standard: () => reject({ kind: 'open_failed' }),
+  })
+  await openExport()
+  const main = document.querySelector('main')!
+  expect(main.querySelector('.standard p')?.textContent).toBe(
+    'Exports follow UIGF v4.2, a shared format for gacha records.',
+  )
+  main.querySelector<HTMLButtonElement>('.standard button')!.click()
+  await settle()
+  expect(calls).toContain('open_uigf_standard')
+  expect(main.querySelector('.standard [role="status"]')?.textContent?.trim()).toBe(
+    'The standard couldn’t be opened. Its address is uigf.org/en/standards/uigf.html.',
+  )
+})
+
+test('Export with nothing saved offers Import instead', async () => {
+  await openExport()
+  const main = document.querySelector('main')!
+  expect(main.querySelector('.action-card')).toBeNull()
+  expect(main.querySelector('[role="status"] h2')?.textContent).toBe('No Warp History to Export')
+  expect(main.querySelector('[role="status"] p')?.textContent).toBe(
+    'Import your history first, then export it here as a UIGF file.',
+  )
+  expect(screenIcons()).toEqual(['file-up', 'download'])
+  await follow(named(main, 'Go to Import'))
+  expect(location.hash).toBe('#/honkai-star-rail/import')
+})
+
+test('Export for Genshin Impact is coming soon, and reads nothing', async () => {
+  const calls = serve({ saved_accounts: () => exportAccounts })
+  await follow(named(sidebar(), 'Genshin Impact'))
+  await openExport()
+  expect(location.hash).toBe('#/genshin-impact/export')
+  expect(document.querySelector('header .game')?.textContent).toBe('Genshin Impact')
+  const main = document.querySelector('main')!
+  expect(main.querySelector('h2')?.textContent).toBe('Export Wish History')
+  expect(main.querySelector('button[aria-haspopup="menu"]')).toBeNull()
+  expect(button(main, 'Export UIGF file…').disabled).toBe(true)
+  expect(exportStatus().textContent?.trim()).toBe('Export for Genshin Impact is coming soon.')
+  expect(calls).not.toContain('saved_accounts')
+  // Switching to Star Rail on the screen reads its accounts.
+  await follow(named(sidebar(), 'Honkai: Star Rail'))
+  expect(location.hash).toBe('#/honkai-star-rail/export')
+  expect(calls).toContain('saved_accounts')
+  expect(document.querySelector('main button[aria-haspopup="menu"]')).not.toBeNull()
+})
+
+test('an export with nothing to export, or one that fails, says so on the card', async () => {
+  serve({
+    saved_accounts: () => exportAccounts.slice(0, 1),
+    export_uigf: () =>
+      reject({
+        kind: 'nothing_to_export',
+        code: [
+          { uid: '800000117', server: 'prod_official_asia', outcome: { kind: 'no_timezone' } },
+        ],
+      }),
+  })
+  await openExport()
+  const main = document.querySelector('main')!
+  // One saved account shows alone.
+  expect(main.querySelector('.choice [role="group"]')?.getAttribute('aria-label')).toBe(
+    'Account to export: UID 800000117, Asia server',
+  )
+  await click(button(main, 'Export UIGF file…'))
+  await settle()
+  expect(exportStatus().querySelector('.left-out')?.textContent).toBe(
+    'Nothing to export, so no file was saved. Left out:UID 800000117 (Asia), as its time zone isn’t known, and UIGF requires one.',
+  )
+  serve({
+    saved_accounts: () => exportAccounts,
+    export_uigf: () => reject({ kind: 'export_in_data_folder' }),
+  })
+  await click(button(main, 'Export UIGF file…'))
+  await settle()
+  expect(exportStatus().querySelector('.failed')?.textContent?.trim()).toBe(
+    'That folder holds your saved history. Choose another folder for the export.',
+  )
 })
