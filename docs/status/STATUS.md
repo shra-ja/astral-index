@@ -53,6 +53,10 @@ history import works end to end; Genshin Impact, with no import yet, shows only 
 
 ## In progress
 
+### Shared screen intro (2026-11-30)
+
+`refactor/screen-intro`: a refactor with no visible change. The title and text opening Backup & Restore, Import's sources, Export and a history file's account choice, copied with their styles in each, become one shared `ScreenIntro`. The account choice names its form by the heading and focuses it as it appears, through the component's optional `id` and `autofocus`; long words now break in every intro, as they did only there, since the text may name a file. Retrieval's progress keeps its own intro, as its 20px heading matches the other status cards'. Red: `ScreenIntro`'s 2 tests failed against an empty placeholder with no heading; green: they pass, as do the four screens' existing tests.
+
 ## Known limitations
 
 - The UI is tested end to end only on Linux (WebKitGTK); Windows CI checks the

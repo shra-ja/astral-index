@@ -10,6 +10,7 @@ import ExportCard from '../components/export/ExportCard.vue'
 import StandardNote from '../components/export/StandardNote.vue'
 import ScreenHeader from '../components/layout/ScreenHeader.vue'
 import EmptyState from '../components/shared/EmptyState.vue'
+import ScreenIntro from '../components/shared/ScreenIntro.vue'
 import { useExport } from '../composables/useExport'
 import { games, hasAdapter, terms, type Game } from '../format'
 
@@ -57,10 +58,10 @@ watch(
       </EmptyState>
     </div>
     <div v-else-if="!reading" class="export">
-      <div class="intro">
-        <h2>Export {{ terms[game] }} History</h2>
-        <p>Save your saved history as a file other trackers can read.</p>
-      </div>
+      <ScreenIntro
+        :title="`Export ${terms[game]} History`"
+        text="Save your saved history as a file other trackers can read."
+      />
       <ExportCard
         :game="games[game]"
         :available
@@ -93,21 +94,5 @@ watch(
 .empty {
   align-items: center;
   justify-content: center;
-}
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-.intro p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.5;
 }
 </style>

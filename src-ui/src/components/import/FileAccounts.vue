@@ -3,10 +3,11 @@
 // one from for review, and why the others can't be imported, with what the file left
 // out. Reports the account chosen, or Cancel; the caller previews it. The heading takes
 // focus as it appears, so the choice is announced.
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import type { FileAccount, FileContents } from '../../commands'
 import { plural, serverName } from '../../format'
 import { accountProblem, leftOut } from '../../messages'
+import ScreenIntro from '../shared/ScreenIntro.vue'
 
 // `busy` is set while the chosen account is previewed or the file is left.
 const props = defineProps<{ name: string; contents: FileContents; busy: boolean }>()
@@ -35,18 +36,12 @@ const chosen = ref(importable.value[0]?.uid)
 function review() {
   if (!props.busy && chosen.value) emit('review', chosen.value)
 }
-
-const heading = useTemplateRef('heading')
-onMounted(() => heading.value!.focus())
 </script>
 
 <template>
   <form class="accounts" aria-labelledby="accounts-heading" @submit.prevent="review">
     <div class="body">
-      <div class="intro">
-        <h2 id="accounts-heading" ref="heading" tabindex="-1">Choose an Account</h2>
-        <p>{{ intro }}</p>
-      </div>
+      <ScreenIntro id="accounts-heading" title="Choose an Account" :text="intro" autofocus />
 
       <fieldset v-if="importable.length > 0">
         <legend>Can be imported</legend>
@@ -107,23 +102,6 @@ onMounted(() => heading.value!.focus())
 .body > * {
   flex-shrink: 0;
   max-width: 760px;
-}
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-.intro p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 fieldset {
   display: flex;

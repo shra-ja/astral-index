@@ -10,6 +10,7 @@ import type { Mode } from '../../commands'
 import type { Source } from '../../composables/useImport'
 import ActionCard from '../shared/ActionCard.vue'
 import CachePicker from '../shared/CachePicker.vue'
+import ScreenIntro from '../shared/ScreenIntro.vue'
 
 // `busy` is set while a file's dialog is open or a history file is read, when no source
 // can start.
@@ -29,12 +30,10 @@ defineExpose({
 
 <template>
   <div class="start">
-    <div class="intro">
-      <h2>Add {{ term }} History</h2>
-      <p>
-        Choose where to import roll history from. You will see a summary before anything is saved.
-      </p>
-    </div>
+    <ScreenIntro
+      :title="`Add ${term} History`"
+      text="Choose where to import roll history from. You will see a summary before anything is saved."
+    />
     <p v-if="note" class="note" role="status">{{ note }}</p>
 
     <div class="sources">
@@ -191,22 +190,6 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: 28px;
-}
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-.intro p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.5;
 }
 .note {
   margin: 0;
