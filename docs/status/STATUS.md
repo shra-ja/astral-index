@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-29
+Updated: 2026-11-30
 
 ## Current state
 
@@ -47,15 +47,11 @@ history import works end to end; Genshin Impact, with no import yet, shows only 
   history with it, keeping the old one as a safety copy, itself restorable. A
   fresh profile restores a backup (1.0.0's included) with the same history,
   checked on Windows on 2026-10-26.
-- **README:** the logo, badges, and screenshots of the mock's synthetic history,
-  retaken with `npm run readme:screenshots`; the features as they are today and
+- **Export:** the Export screen saves the Star Rail history, all accounts or one, as a UIGF v4.2 file where the user chooses, never inside the data folder, saying what it left out (accounts without a time zone or sharing a UID, rolls without a banner ID).
+- **README:** the logo, badges, and screenshots of the mock's synthetic history, retaken with `npm run readme:screenshots`; the features as they are today and
   how to download and run the app.
 
 ## In progress
-
-### Export screen (2026-11-29)
-
-`feat/export-screen`: 0055's eleventh task, after its mockup was approved on the canvas. The sidebar's View group links to the Export screen at `/:game/export`, after Import. Its UIGF File card offers All accounts, with their count, or one account through the shared selector, which gains an All accounts option and takes a label from every screen, so History's reads "Account: UID …, Asia server" where it read "Switch account. Current: …"; one saved account shows alone. `useExport` reads the accounts, exports through `export_uigf` and says what was saved (`Saved <name>, with 2 accounts and 3,196 rolls.`), what was left out (each account without a time zone or with a repeated UID, and an account's rolls without a banner ID), or why it failed; a new choice clears the last outcome. Below the card, the screen says exports follow UIGF v4.2, with a button opening the standard through `open_uigf_standard`. With nothing saved it offers Import; Genshin Impact's export is coming soon and reads nothing. Two refactors on the way: History's empty state moves to the shared components, taking its icon and text, and `hasAdapter` replaces the views' own comparisons with Star Rail. Assumptions, not on the mockup: accounts that can't be read leave no selector and say so, while All accounts can still be exported; a repeated UID reads "…, as another account exported has the same UID, which UIGF readers refuse. Export it alone." From review: the choice holds while an export runs, so its outcome describes what was exported, and the selector is disabled meanwhile; reading the accounts again clears what the last read said; messages name accounts through one `writtenAccount`; and the selector's label is required rather than History's wording held as defaults. Red: each layer's tests failed first (the selector's 6, the client's 4, the messages' 4, `useExport`'s 8 against a stub, the components' 8 against placeholders, the sidebar's 5 and every app test without the route); green: they pass, and the end-to-end test exports through the mock and reads the file back as UIGF v4.2 with the account's 2,060 rolls, refuses the data folder and a missing folder, and opens the standard.
 
 ## Known limitations
 
@@ -254,3 +250,6 @@ research, under a "From" heading.
 - [2026-11-28: shared account selector](history/2026-11-28-account-selector.md):
   the History screen's account chip and switcher move to the shared components
   behind `AccountSelector`, sharing `AccountName`.
+- [2026-11-29: Export screen](history/2026-11-29-export-screen.md): the Export
+  screen at `/:game/export` exports all accounts or one as UIGF, and the shared
+  account selector gains All accounts and a required label.
