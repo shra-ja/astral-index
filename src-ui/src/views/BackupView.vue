@@ -12,6 +12,7 @@ import RestoreConfirm from '../components/backup/RestoreConfirm.vue'
 import RestoringFrom from '../components/backup/RestoringFrom.vue'
 import DataFolder from '../components/shared/DataFolder.vue'
 import ScreenHeader from '../components/layout/ScreenHeader.vue'
+import ScreenIntro from '../components/shared/ScreenIntro.vue'
 import { useDataFolder } from '../composables/useDataFolder'
 import { useBackup } from '../composables/useBackup'
 import { useRestore } from '../composables/useRestore'
@@ -56,10 +57,10 @@ const { asking, answer } = useRestoreLeaving(restore)
       @restore="restore.confirm"
     />
     <div v-else class="backup">
-      <div class="intro">
-        <h2>Keep Your History Safe</h2>
-        <p>Save a copy of your saved history to restore later or on another computer.</p>
-      </div>
+      <ScreenIntro
+        title="Keep Your History Safe"
+        text="Save a copy of your saved history to restore later or on another computer."
+      />
       <div class="cards">
         <BackupCard :state :name :message @save="save" />
         <RestoreCard
@@ -88,21 +89,10 @@ const { asking, answer } = useRestoreLeaving(restore)
   padding: clamp(24px, 4vh, 40px) var(--content-pad);
   overflow-y: auto;
 }
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-h2 {
+.location h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-}
-.intro p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.5;
 }
 .location {
   display: flex;
